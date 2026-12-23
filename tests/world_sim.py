@@ -191,13 +191,20 @@ class World:
         self.dug_cells += 1
 
     def move_into(self, x: int, y: int) -> bool:
-        """Move the rabbit into an open cell (hop/step). Gravity applies."""
+        """Move the rabbit into an open cell (hop/step/climb/swim).
+
+        Moving *up* in a one-cell-wide shaft sets the clinging flag so
+        gravity does not pull the rabbit back down (spec §4.6).
+        """
         r = self.rabbit
         if not self.is_open(x, y):
             return False
         if not (abs(x - r.x) <= 1 and abs(y - r.y) <= 1):
             return False
+        moving_up = y < r.y
         r.x, r.y = x, y
+        if moving_up and not self.wide_space(x, y):
+            r.climbing = True
         self._apply_gravity()
         return True
 

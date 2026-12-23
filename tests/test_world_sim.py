@@ -138,6 +138,37 @@ def test_carry_penalty_capped():
     assert w.rabbit.carry_penalty <= 0.20
 
 
+def test_full_run_dig_surge_escape():
+    """Spec loop: dig a controlled 1-wide shaft, descend, survive a slow
+    surge, climb back up, and surface (spec §4, §6)."""
+    w = World(seed=21)
+    r = w.rabbit
+    # Build a clean 1-wide shaft (no air pockets widening it).
+    for y in range(1, 20):
+        for x in range(r.x - 1, r.x + 2):
+            if w.in_bounds(x, y):
+                w.cells[y][x].terrain = Terrain.AIR if x == r.x else Terrain.CLAY
+    for y in range(1, 16):
+        if w.is_open(r.x, y):
+            w.move_into(r.x, y)
+    assert r.climbing is True
+    # Slow surge gives an escape window.
+    w.surge.phase = "surge"
+    w.surge.active = True
+    w.surge.line_y = HEIGHT - 1
+    for _ in range(5):
+        w.step_surge(1.0)
+    assert w.surge.line_y < HEIGHT - 1
+    # Climb back to the surface.
+    for _ in range(20):
+        if r.y <= 0:
+            break
+        w.move_into(r.x, r.y - 1)
+    assert r.y == 0
+    w.tick(0.1)
+    assert w.over and w.result == "surfaced"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     passed = 0
