@@ -235,9 +235,13 @@ func _load_textures() -> void:
 		SurgeElement.AIR: "air", SurgeElement.EARTH: "earth",
 	}
 	for c in charm_names:
-		var path := "res://art/charms/%s.png" % charm_names[c]
-		if ResourceLoader.exists(path):
-			charm_textures[c] = load(path)
+		# Prefer AI-generated charms; fall back to procedural
+		var ai_path := "res://art/charms/ai_%s.png" % charm_names[c]
+		var proc_path := "res://art/charms/%s.png" % charm_names[c]
+		if ResourceLoader.exists(ai_path):
+			charm_textures[c] = load(ai_path)
+		elif ResourceLoader.exists(proc_path):
+			charm_textures[c] = load(proc_path)
 	# Light + background + grass (fx)
 	var light_path := "res://art/fx/light.png"
 	if ResourceLoader.exists(light_path):
