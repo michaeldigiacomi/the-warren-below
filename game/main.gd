@@ -13,7 +13,7 @@ var cells: Array = []          # 2D array of Terrain
 var water: Array = []          # 2D float water level
 var burning: Array = []        # 2D bool
 var rabbit_x := WIDTH / 2
-var rabbit_y := 1
+var rabbit_y := 0
 var rabbit_health := 100.0
 var rabbit_breath := 100.0
 var lantern_fuel := 100.0
@@ -138,6 +138,10 @@ func _wide_space(x: int, y: int) -> bool:
 	return _is_open(x - 1, y) and _is_open(x + 1, y)
 
 func _apply_gravity() -> void:
+	# A rabbit clinging in a 1-wide shaft stays put — climbing up should
+	# not re-fall (spec §4.6).
+	if climbing:
+		return
 	var fell := 0
 	while _is_open(rabbit_x, rabbit_y + 1):
 		if not _wide_space(rabbit_x, rabbit_y + 1):
@@ -161,8 +165,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				dig_target = Vector2i(gx, gy)
 				dig_progress = 0.0
 			elif _is_open(gx, gy):
+				var moving_up := gy < rabbit_y
 				rabbit_x = gx
 				rabbit_y = gy
+				# Climbing up a narrow shaft sticks (spec §4.6).
+				if moving_up and not _wide_space(gx, gy):
+					climbing = true
 				_apply_gravity()
 				_update_rabbit()
 
