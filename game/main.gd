@@ -47,13 +47,19 @@ var sniff_used := false
 var shop_upgrades := {}
 
 var grid: Node2D
-var rabbit_node: ColorRect
+var rabbit_node: Sprite2D
 var hud: Label
 var camera: Camera2D
 var dig_target := Vector2i(-1, -1)
 var dig_progress := 0.0
 var build_mode := false        # toggle: dig vs build/repair
 var selected_deployable: int = Deployable.SHORING
+
+# Loaded sprite textures (art pass)
+var tile_textures := {}
+var deployable_textures := {}
+var rabbit_texture: Texture2D
+var charm_textures := {}
 
 var terrain_colors := {
 	Terrain.AIR: Color(0.05, 0.08, 0.06),
@@ -91,14 +97,14 @@ var surge_element_names := {
 }
 
 func _ready() -> void:
+	_load_textures()
 	generate()
 	grid = Node2D.new()
 	add_child(grid)
 	_draw_grid()
-	rabbit_node = ColorRect.new()
-	rabbit_node.color = Color(0.95, 0.85, 0.7)
-	rabbit_node.size = Vector2(CELL - 4, CELL - 4)
-	rabbit_node.position = Vector2(rabbit_x * CELL + 2, rabbit_y * CELL + 2)
+	rabbit_node = Sprite2D.new()
+	rabbit_node.texture = rabbit_texture
+	rabbit_node.position = Vector2(rabbit_x * CELL + CELL / 2, rabbit_y * CELL + CELL / 2)
 	add_child(rabbit_node)
 	camera = Camera2D.new()
 	camera.position = Vector2(rabbit_x * CELL, rabbit_y * CELL)
@@ -154,26 +160,75 @@ func generate() -> void:
 				if ny >= 0 and ny < HEIGHT and nx >= 0 and nx < WIDTH:
 					cells[ny][nx] = Terrain.AIR
 
+func _load_textures() -> void:
+	# Terrain tiles
+	var tile_names := {
+		Terrain.AIR: "air", Terrain.SOIL: "soil", Terrain.CLAY: "clay",
+		Terrain.ROCK: "rock", Terrain.ROOTMAT: "rootmat", Terrain.MUD: "mud",
+		Terrain.CRYSTAL: "crystal", Terrain.WATER: "water", Terrain.RUBBLE: "rubble",
+	}
+	for t in tile_names:
+		var path := "res://../art/tiles/%s.png" % tile_names[t]
+		if ResourceLoader.exists(path):
+			tile_textures[t] = load(path)
+	# Deployables
+	var dep_names := {
+		Deployable.SHORING: "shoring", Deployable.FIREBREAK: "firebreak",
+		Deployable.SLUICE: "sluice", Deployable.LANTERN: "lantern",
+		Deployable.LADDER: "ladder",
+	}
+	for d in dep_names:
+		var path := "res://../art/deployables/%s.png" % dep_names[d]
+		if ResourceLoader.exists(path):
+			deployable_textures[d] = load(path)
+	# Rabbit
+	var rabbit_path := "res://../art/chars/rabbit.png"
+	if ResourceLoader.exists(rabbit_path):
+		rabbit_texture = load(rabbit_path)
+	# Charms
+	var charm_names := {
+		SurgeElement.WATER: "water", SurgeElement.EMBER: "ember",
+		SurgeElement.AIR: "air", SurgeElement.EARTH: "earth",
+	}
+	for c in charm_names:
+		var path := "res://../art/charms/%s.png" % charm_names[c]
+		if ResourceLoader.exists(path):
+			charm_textures[c] = load(path)
+
 func _draw_grid() -> void:
 	for child in grid.get_children():
 		child.queue_free()
 	for y in range(HEIGHT):
 		for x in range(WIDTH):
 			var t: int = cells[y][x]
-			var rect := ColorRect.new()
-			rect.color = terrain_colors[t]
-			rect.size = Vector2(CELL, CELL)
-			rect.position = Vector2(x * CELL, y * CELL)
-			grid.add_child(rect)
+			if tile_textures.has(t):
+				var spr := Sprite2D.new()
+				spr.texture = tile_textures[t]
+				spr.position = Vector2(x * CELL + CELL / 2, y * CELL + CELL / 2)
+				grid.add_child(spr)
+			else:
+				var rect := ColorRect.new()
+				rect.color = terrain_colors[t]
+				rect.size = Vector2(CELL, CELL)
+				rect.position = Vector2(x * CELL, y * CELL)
+				grid.add_child(rect)
 	# draw deployables on top
 	for d in deployables:
-		var rect := ColorRect.new()
-		rect.color = deployable_colors[d.kind]
-		if d.damaged:
-			rect.color = rect.color.darkened(0.5)
-		rect.size = Vector2(CELL, CELL)
-		rect.position = Vector2(d.x * CELL, d.y * CELL)
-		grid.add_child(rect)
+		if deployable_textures.has(d.kind):
+			var spr := Sprite2D.new()
+			spr.texture = deployable_textures[d.kind]
+			spr.position = Vector2(d.x * CELL + CELL / 2, d.y * CELL + CELL / 2)
+			if d.damaged:
+				spr.modulate = Color(1, 1, 1, 0.5)
+			grid.add_child(spr)
+		else:
+			var rect := ColorRect.new()
+			rect.color = deployable_colors[d.kind]
+			if d.damaged:
+				rect.color = rect.color.darkened(0.5)
+			rect.size = Vector2(CELL, CELL)
+			rect.position = Vector2(d.x * CELL, d.y * CELL)
+			grid.add_child(rect)
 
 func _is_solid(x: int, y: int) -> bool:
 	if x < 0 or x >= WIDTH or y < 0 or y >= HEIGHT:
@@ -481,7 +536,7 @@ func _apply_surge_element() -> void:
 						_damage_deployables_in(x, y)
 
 func _update_rabbit() -> void:
-	rabbit_node.position = Vector2(rabbit_x * CELL + 2, rabbit_y * CELL + 2)
+	rabbit_node.position = Vector2(rabbit_x * CELL + CELL / 2, rabbit_y * CELL + CELL / 2)
 	camera.position = Vector2(rabbit_x * CELL, rabbit_y * CELL)
 
 func _update_hud() -> void:
