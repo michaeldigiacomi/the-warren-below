@@ -1,0 +1,28 @@
+# Godot 4 project settings for The Warren Below (prototype scope)
+config_version=5
+
+[application]
+config/name="The Warren Below"
+config/description="A digging exploration roguelike: one rabbit, one hill, one story."
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/version="0.1.0"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+
+[input]
+dig={
+"events": [Object(InputEventMouseButton,"button_index":1)]
+}
+
+[physics]
+2d/default_gravity=980.0
