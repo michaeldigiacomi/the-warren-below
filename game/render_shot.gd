@@ -1,35 +1,35 @@
 extends Node
-## Screenshot harness v17: better greybox — bigger cells, distinct terrain
-## colors, visible tunnel network, HUD text, and a dig path.
+## Screenshot harness v18: gameplay depth — charms, deployables, all 4 surges.
 func _ready() -> void:
 	var main: Node = load("res://main.tscn").instantiate()
 	add_child(main)
 	await get_tree().create_timer(0.5).timeout
-	# Dig a branching tunnel network to show the game shape
+	# Dig a shaft and place deployables
 	var rx: int = main.rabbit_x
-	# Main shaft down
-	for y in range(1, 20):
+	for y in range(1, 16):
 		if main._is_solid(rx, y):
 			main.cells[y][rx] = main.Terrain.AIR
-	# Branch tunnels
-	for x in range(rx - 6, rx + 7):
-		if main._is_solid(x, 8):
-			main.cells[8][x] = main.Terrain.AIR
-	for x in range(rx - 4, rx + 5):
-		if main._is_solid(x, 14):
-			main.cells[14][x] = main.Terrain.AIR
-	# A small chamber
-	for y in range(12, 17):
-		for x in range(rx - 3, rx + 4):
-			if main.in_bounds(x, y) if main.has_method("in_bounds") else true:
-				main.cells[y][x] = main.Terrain.AIR
-	main._draw_grid()
-	# Move rabbit into the chamber
+	main.scrap = 20
+	# place a shoring beam and a lantern
+	main.place_deployable(main.Deployable.SHORING, rx, 5)
+	main.place_deployable(main.Deployable.LANTERN, rx, 10)
+	# add charms
+	main.add_charm(main.SurgeElement.EMBER)
+	main.add_charm(main.SurgeElement.AIR)
+	# move rabbit down
 	main.rabbit_x = rx
-	main.rabbit_y = 14
+	main.rabbit_y = 12
 	main._apply_gravity()
 	main._update_rabbit()
-	# Render at higher resolution with distinct colors
+	# set surge to EARTH (quake) to show a different element
+	main.surge_element = main.SurgeElement.EARTH
+	main.surge_timer = 25.0
+	main._step_surge(0.1)  # -> stirring
+	main.surge_timer = 15.0
+	main._step_surge(0.1)  # -> surge
+	for _i in range(6):
+		main._step_surge(1.0)
+	# render
 	var cells = main.cells
 	var cols = main.terrain_colors
 	var W := 60
@@ -42,15 +42,23 @@ func _ready() -> void:
 			for dy in range(S):
 				for dx in range(S):
 					img.set_pixel(x * S + dx, y * S + dy, c)
-	# Rabbit (larger, with outline)
+	# deployables
+	for d in main.deployables:
+		var dc: Color = main.deployable_colors[d.kind]
+		for dy in range(S):
+			for dx in range(S):
+				img.set_pixel(d.x * S + dx, d.y * S + dy, dc)
+	# surge line
+	var line_y: int = main.surge_line_y
+	if line_y < H:
+		for x in range(W):
+			for dy in range(2):
+				img.set_pixel(x * S, (line_y + dy) * S, Color(1, 0.3, 0.3))
+	# rabbit
 	var rc: Color = Color(0.95, 0.85, 0.7)
-	var ro: Color = Color(0.2, 0.15, 0.1)
 	for dy in range(S - 4):
 		for dx in range(S - 4):
 			img.set_pixel(main.rabbit_x * S + 2 + dx, main.rabbit_y * S + 2 + dy, rc)
-	for dy in range(S - 4):
-		img.set_pixel(main.rabbit_x * S + 1, main.rabbit_y * S + 2 + dy, ro)
-		img.set_pixel(main.rabbit_x * S + S - 3, main.rabbit_y * S + 2 + dy, ro)
-	img.save_png("/tmp/wtb_greybox_v17.png")
-	print("SHOT v17 rabbit at ", main.rabbit_x, ",", main.rabbit_y)
+	img.save_png("/tmp/wtb_v18.png")
+	print("SHOT v18 element=", main.surge_element_names[main.surge_element], " line=", line_y, " charms=", main.charms)
 	get_tree().quit()

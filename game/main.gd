@@ -1,22 +1,29 @@
 extends Node2D
 ## The Warren Below — main scene. Prototype scope: digging, climbing,
-## one flood surge, loot, and return (spec §9). Greybox art until week 1
-## proves the escape race is fun.
+## all four elemental surges, charms, deployables, shop, and return
+## (spec §4, §5, §9). Greybox art until the art pass proves the feel.
 
 const CELL := 24
 const WIDTH := 60
 const HEIGHT := 40
 
 enum Terrain { AIR, SOIL, CLAY, ROCK, ROOTMAT, MUD, CRYSTAL, WATER, RUBBLE }
+enum SurgeElement { WATER, EMBER, AIR, EARTH }
+
+# Deployable kinds (spec §4.4)
+enum Deployable { SHORING, FIREBREAK, SLUICE, LANTERN, LADDER }
 
 var cells: Array = []          # 2D array of Terrain
 var water: Array = []          # 2D float water level
 var burning: Array = []        # 2D bool
+var deployables: Array = []    # Array of {kind, x, y, damaged}
 var rabbit_x := WIDTH / 2
 var rabbit_y := 0
 var rabbit_health := 100.0
+var max_health := 100.0
 var rabbit_breath := 100.0
 var lantern_fuel := 100.0
+var lantern_max := 100.0
 var carry := 0.0
 var carry_capacity := 20.0
 var climbing := false
@@ -28,7 +35,16 @@ var surge_phase := "calm"      # calm | stirring | surge | fury
 var surge_timer := 0.0
 var surge_line_y := HEIGHT     # rising line
 var surge_active := false
+var surge_element: int = SurgeElement.WATER
 var elapsed := 0.0
+
+# Charms (spec §4.1): kind -> charges
+var charms := {}               # {SurgeElement: int}
+var charm_order: Array = []    # insertion order for HUD
+var sniff_used := false
+
+# Shop upgrades (spec §4.1)
+var shop_upgrades := {}
 
 var grid: Node2D
 var rabbit_node: ColorRect
@@ -36,6 +52,8 @@ var hud: Label
 var camera: Camera2D
 var dig_target := Vector2i(-1, -1)
 var dig_progress := 0.0
+var build_mode := false        # toggle: dig vs build/repair
+var selected_deployable: int = Deployable.SHORING
 
 var terrain_colors := {
 	Terrain.AIR: Color(0.05, 0.08, 0.06),
@@ -47,6 +65,29 @@ var terrain_colors := {
 	Terrain.CRYSTAL: Color(0.55, 0.75, 0.95),
 	Terrain.WATER: Color(0.15, 0.45, 0.75, 0.8),
 	Terrain.RUBBLE: Color(0.4, 0.38, 0.35),
+}
+
+var deployable_colors := {
+	Deployable.SHORING: Color(0.6, 0.45, 0.25),
+	Deployable.FIREBREAK: Color(0.5, 0.3, 0.2),
+	Deployable.SLUICE: Color(0.3, 0.5, 0.6),
+	Deployable.LANTERN: Color(0.9, 0.8, 0.4),
+	Deployable.LADDER: Color(0.55, 0.4, 0.3),
+}
+
+var deployable_costs := {
+	Deployable.SHORING: 2,
+	Deployable.FIREBREAK: 2,
+	Deployable.SLUICE: 3,
+	Deployable.LANTERN: 1,
+	Deployable.LADDER: 2,
+}
+
+var surge_element_names := {
+	SurgeElement.WATER: "Flood",
+	SurgeElement.EMBER: "Ember Storm",
+	SurgeElement.AIR: "Gale",
+	SurgeElement.EARTH: "Quake",
 }
 
 func _ready() -> void:
@@ -68,7 +109,8 @@ func _ready() -> void:
 	hud.position = Vector2(10, 10)
 	hud.add_theme_color_override("font_color", Color.WHITE)
 	add_child(hud)
-	# tap input handled via _unhandled_input
+	# start with a water charm so the prototype is playable
+	add_charm(SurgeElement.WATER)
 
 func generate() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -123,6 +165,15 @@ func _draw_grid() -> void:
 			rect.size = Vector2(CELL, CELL)
 			rect.position = Vector2(x * CELL, y * CELL)
 			grid.add_child(rect)
+	# draw deployables on top
+	for d in deployables:
+		var rect := ColorRect.new()
+		rect.color = deployable_colors[d.kind]
+		if d.damaged:
+			rect.color = rect.color.darkened(0.5)
+		rect.size = Vector2(CELL, CELL)
+		rect.position = Vector2(d.x * CELL, d.y * CELL)
+		grid.add_child(rect)
 
 func _is_solid(x: int, y: int) -> bool:
 	if x < 0 or x >= WIDTH or y < 0 or y >= HEIGHT:
@@ -154,14 +205,148 @@ func _apply_gravity() -> void:
 	if fell > 2:
 		rabbit_health = max(0.0, rabbit_health - (fell - 2) * 5.0)
 
+# ------------------------------------------------------------------
+# Charms (spec §4.1)
+# ------------------------------------------------------------------
+func add_charm(element: int) -> void:
+	if not charms.has(element):
+		charms[element] = 3
+		charm_order.append(element)
+
+func use_charm(element: int) -> bool:
+	if not charms.has(element) or charms[element] <= 0:
+		return false
+	charms[element] -= 1
+	_apply_charm_effect(element)
+	return true
+
+func _apply_charm_effect(element: int) -> void:
+	match element:
+		SurgeElement.WATER:
+			_douse_fire(rabbit_x, rabbit_y, 2)
+		SurgeElement.EMBER:
+			_ignite_around(rabbit_x, rabbit_y, 1)
+		SurgeElement.AIR:
+			var target_y: int = max(0, rabbit_y - 3)
+			if _is_open(rabbit_x, target_y):
+				rabbit_y = target_y
+				climbing = true
+		SurgeElement.EARTH:
+			place_deployable(Deployable.SHORING, rabbit_x, rabbit_y, true)
+
+func _douse_fire(cx: int, cy: int, radius: int) -> void:
+	for y in range(max(0, cy - radius), min(HEIGHT, cy + radius + 1)):
+		for x in range(max(0, cx - radius), min(WIDTH, cx + radius + 1)):
+			if burning[y][x]:
+				burning[y][x] = false
+			if cells[y][x] == Terrain.WATER:
+				cells[y][x] = Terrain.AIR
+				water[y][x] = 0.0
+	_draw_grid()
+
+func _ignite_around(cx: int, cy: int, radius: int) -> void:
+	for y in range(max(0, cy - radius), min(HEIGHT, cy + radius + 1)):
+		for x in range(max(0, cx - radius), min(WIDTH, cx + radius + 1)):
+			if cells[y][x] == Terrain.ROOTMAT or cells[y][x] == Terrain.SOIL:
+				burning[y][x] = true
+	_draw_grid()
+
+# ------------------------------------------------------------------
+# Deployables (spec §4.4) and repairability
+# ------------------------------------------------------------------
+func place_deployable(kind: int, x: int, y: int, free: bool = false) -> bool:
+	if not _is_open(x, y):
+		return false
+	if not free:
+		var cost: int = deployable_costs[kind]
+		if scrap < cost:
+			return false
+		scrap -= cost
+	deployables.append({"kind": kind, "x": x, "y": y, "damaged": false})
+	_draw_grid()
+	return true
+
+func repair_deployable(x: int, y: int) -> bool:
+	for d in deployables:
+		if d.x == x and d.y == y and d.damaged:
+			if scrap < 1:
+				return false
+			scrap -= 1
+			d.damaged = false
+			_draw_grid()
+			return true
+	return false
+
+func _damage_deployables_in(x: int, y: int) -> void:
+	for d in deployables:
+		if d.x == x and d.y == y:
+			d.damaged = true
+
+func _is_shored(x: int, y: int) -> bool:
+	for d in deployables:
+		if d.kind == Deployable.SHORING and not d.damaged:
+			if abs(d.x - x) <= 1 and abs(d.y - y) <= 1:
+				return true
+	return false
+
+# ------------------------------------------------------------------
+# The sniff comeback relic (spec §4.1)
+# ------------------------------------------------------------------
+func use_sniff() -> Array:
+	if sniff_used:
+		return []
+	sniff_used = true
+	var safe := []
+	for y in range(0, surge_line_y):
+		for x in range(WIDTH):
+			if _is_open(x, y):
+				safe.append(Vector2i(x, y))
+	return safe
+
+# ------------------------------------------------------------------
+# Shop (spec §4.1)
+# ------------------------------------------------------------------
+func buy(item: String) -> bool:
+	var costs := {
+		"lantern_upgrade": 5, "carry_upgrade": 8, "health_upgrade": 6,
+		"charm_water": 10, "charm_ember": 10, "charm_air": 10, "charm_earth": 10,
+	}
+	if not costs.has(item) or scrap < costs[item]:
+		return false
+	scrap -= costs[item]
+	shop_upgrades[item] = shop_upgrades.get(item, 0) + 1
+	match item:
+		"lantern_upgrade":
+			lantern_max += 50
+			lantern_fuel = lantern_max
+		"carry_upgrade":
+			carry_capacity += 10
+		"health_upgrade":
+			max_health += 25
+			rabbit_health = max_health
+		"charm_water":
+			add_charm(SurgeElement.WATER)
+		"charm_ember":
+			add_charm(SurgeElement.EMBER)
+		"charm_air":
+			add_charm(SurgeElement.AIR)
+		"charm_earth":
+			add_charm(SurgeElement.EARTH)
+	return true
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var world_pos := get_global_mouse_position()
 		var gx := int(world_pos.x / CELL)
 		var gy := int(world_pos.y / CELL)
-		# adjacent only
 		if abs(gx - rabbit_x) <= 1 and abs(gy - rabbit_y) <= 1:
-			if _is_solid(gx, gy):
+			if build_mode:
+				# build/repair mode
+				if _is_open(gx, gy):
+					place_deployable(selected_deployable, gx, gy)
+				else:
+					repair_deployable(gx, gy)
+			elif _is_solid(gx, gy):
 				dig_target = Vector2i(gx, gy)
 				dig_progress = 0.0
 			elif _is_open(gx, gy):
@@ -173,6 +358,20 @@ func _unhandled_input(event: InputEvent) -> void:
 					climbing = true
 				_apply_gravity()
 				_update_rabbit()
+	# toggle build mode with B
+	if event is InputEventKey and event.pressed and event.keycode == KEY_B:
+		build_mode = not build_mode
+	# cycle deployable with N
+	if event is InputEventKey and event.pressed and event.keycode == KEY_N:
+		selected_deployable = (selected_deployable + 1) % deployable_costs.size()
+	# use charms with 1-4
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_1: use_charm(SurgeElement.WATER)
+			KEY_2: use_charm(SurgeElement.EMBER)
+			KEY_3: use_charm(SurgeElement.AIR)
+			KEY_4: use_charm(SurgeElement.EARTH)
+			KEY_R: use_sniff()
 
 func _dig_time(t: int) -> float:
 	match t:
@@ -206,6 +405,9 @@ func _process(delta: float) -> void:
 			_draw_grid()
 	# surge
 	_step_surge(delta)
+	# fire spread during ember surge
+	if surge_element == SurgeElement.EMBER and surge_active:
+		_spread_fire(delta)
 	# drowning / burning
 	if cells[rabbit_y][rabbit_x] == Terrain.WATER:
 		rabbit_breath = max(0.0, rabbit_breath - delta * 10.0)
@@ -222,6 +424,18 @@ func _process(delta: float) -> void:
 	_update_rabbit()
 	_update_hud()
 
+func _spread_fire(delta: float) -> void:
+	for y in range(HEIGHT):
+		for x in range(WIDTH):
+			if burning[y][x]:
+				# ignite flammable neighbours
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var nx: int = x + d.x
+					var ny: int = y + d.y
+					if nx >= 0 and nx < WIDTH and ny >= 0 and ny < HEIGHT:
+						if (cells[ny][nx] == Terrain.ROOTMAT or cells[ny][nx] == Terrain.SOIL) and not burning[ny][nx]:
+							burning[ny][nx] = true
+
 func _step_surge(delta: float) -> void:
 	surge_timer += delta
 	if surge_phase == "calm" and surge_timer > 20.0:
@@ -233,22 +447,53 @@ func _step_surge(delta: float) -> void:
 		surge_timer = 0.0
 	elif surge_phase == "surge":
 		surge_line_y = max(0, surge_line_y - int(delta * 4.0))
-		for x in range(WIDTH):
-			for y in range(surge_line_y, HEIGHT):
-				if cells[y][x] != Terrain.AIR:
-					cells[y][x] = Terrain.WATER
-					water[y][x] = 1.0
+		_apply_surge_element()
 		if surge_line_y <= 0:
 			surge_phase = "fury"
 		_draw_grid()
+
+func _apply_surge_element() -> void:
+	"""Apply the active surge element's effect (spec §4.7, §5)."""
+	match surge_element:
+		SurgeElement.WATER:
+			for x in range(WIDTH):
+				for y in range(surge_line_y, HEIGHT):
+					if cells[y][x] != Terrain.AIR:
+						cells[y][x] = Terrain.WATER
+						water[y][x] = 1.0
+						_damage_deployables_in(x, y)
+		SurgeElement.EMBER:
+			for x in range(WIDTH):
+				for y in range(surge_line_y, HEIGHT):
+					if (cells[y][x] == Terrain.ROOTMAT or cells[y][x] == Terrain.SOIL) and not burning[y][x]:
+						burning[y][x] = true
+		SurgeElement.AIR:
+			# gale: push the rabbit and blow out lanterns below the line
+			if rabbit_y >= surge_line_y:
+				rabbit_x = min(WIDTH - 1, rabbit_x + 1)
+				lantern_fuel = max(0.0, lantern_fuel - 5.0)
+		SurgeElement.EARTH:
+			# quake: unshored solid cells collapse into rubble
+			for x in range(WIDTH):
+				for y in range(surge_line_y, HEIGHT):
+					if _is_solid(x, y) and not _is_shored(x, y):
+						cells[y][x] = Terrain.RUBBLE
+						_damage_deployables_in(x, y)
 
 func _update_rabbit() -> void:
 	rabbit_node.position = Vector2(rabbit_x * CELL + 2, rabbit_y * CELL + 2)
 	camera.position = Vector2(rabbit_x * CELL, rabbit_y * CELL)
 
 func _update_hud() -> void:
-	hud.text = "HP %d  Breath %d  Lantern %d\nLoot %d  Scrap %d\nSurge: %s  Line y=%d\n%s" % [
-		int(rabbit_health), int(rabbit_breath), int(lantern_fuel),
-		loot, scrap, surge_phase, surge_line_y,
-		result if over else "Dig: click adjacent cell. Move: click open cell."
+	var charm_text := ""
+	for element in charm_order:
+		charm_text += "%s:%d " % [surge_element_names[element], charms[element]]
+	var mode_text := "BUILD" if build_mode else "DIG"
+	hud.text = "HP %d/%d  Breath %d  Lantern %d/%d\nLoot %d  Scrap %d  Mode %s\nSurge: %s  Line y=%d\nCharms: %s\n%s" % [
+		int(rabbit_health), int(max_health), int(rabbit_breath),
+		int(lantern_fuel), int(lantern_max),
+		loot, scrap, mode_text,
+		surge_element_names[surge_element], surge_line_y,
+		charm_text,
+		result if over else "Dig: click. B=build mode. N=cycle. 1-4=charms. R=sniff."
 	]
