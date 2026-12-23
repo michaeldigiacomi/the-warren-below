@@ -1,10 +1,10 @@
 extends Node
-## Screenshot harness v13: simulate a few seconds (surge rising) then render.
+## Screenshot harness v14: simulate a full surge (35s) and render the flooded hill.
 func _ready() -> void:
 	var main: Node = load("res://main.tscn").instantiate()
 	add_child(main)
-	# simulate 35 seconds of game time so the surge rises
-	for _i in range(350):
+	# simulate 40 seconds so calm(20)+stirring(10)+surge rise all happen
+	for _i in range(400):
 		main._process(0.1)
 	var cells = main.cells
 	var cols = main.terrain_colors
@@ -28,5 +28,5 @@ func _ready() -> void:
 		for dx in range(S - 2):
 			img.set_pixel(main.rabbit_x * S + 1 + dx, main.rabbit_y * S + 1 + dy, rc)
 	img.save_png("/tmp/wtb_shot.png")
-	print("SHOT SAVED v13 surge_line=", line_y, " phase=", main.surge_phase)
+	print("SHOT v14 surge_line=", line_y, " phase=", main.surge_phase, " elapsed=", main.elapsed)
 	get_tree().quit()

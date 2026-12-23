@@ -224,7 +224,7 @@ func _step_surge(delta: float) -> void:
 		surge_active = true
 		surge_timer = 0.0
 	elif surge_phase == "surge":
-		surge_line_y = max(0, surge_line_y - int(delta * 4.0))
+		surge_line_y = max(0, surge_line_y - int(delta * 40.0))
 		for x in range(WIDTH):
 			for y in range(surge_line_y, HEIGHT):
 				if cells[y][x] != Terrain.AIR:
