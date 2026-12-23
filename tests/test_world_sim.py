@@ -65,15 +65,15 @@ def test_gravity_falls_in_wide_space():
 def test_cling_in_narrow_shaft():
     w = World(seed=4)
     r = w.rabbit
-    # make a 1-wide shaft below: only (r.x, y) open, neighbours solid.
-    # The rabbit starts at y=1 (surface row is air), so dig from y=2 down.
-    for y in range(2, 8):
+    # The rabbit spawns on the surface (y=0). Make a 1-wide shaft below:
+    # only (r.x, y) open, neighbours solid, from y=1 down.
+    for y in range(1, 8):
         for x in range(r.x - 1, r.x + 2):
             if w.in_bounds(x, y):
                 w.cells[y][x].terrain = Terrain.AIR if x == r.x else Terrain.CLAY
     w._apply_gravity()
     assert r.climbing is True
-    assert r.y > 1
+    assert r.y > 0
 
 
 def test_surge_rises_and_floods():
@@ -94,7 +94,8 @@ def test_surge_rises_and_floods():
 
 def test_drowning_kills():
     w = World(seed=6)
-    # put the rabbit in water
+    # Put the rabbit underground (not on the surface) and flood its cell.
+    w.rabbit.y = 5
     w.cells[w.rabbit.y][w.rabbit.x].terrain = Terrain.WATER
     for _ in range(20):
         w.tick(1.0)

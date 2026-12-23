@@ -63,7 +63,7 @@ class Cell:
 @dataclass
 class Rabbit:
     x: int = WIDTH // 2
-    y: int = 1                # start on the surface
+    y: int = 0                # spawn on the surface (air row)
     health: float = 100.0
     breath: float = 100.0
     lantern_fuel: float = 100.0
@@ -203,6 +203,10 @@ class World:
 
     def _apply_gravity(self) -> None:
         r = self.rabbit
+        # A rabbit that is clinging in a 1-wide shaft stays put — climbing
+        # up should not re-fall (spec §4.6).
+        if r.climbing:
+            return
         fell = 0
         # fall until we land on solid ground or a 1-wide shaft wall
         while self.in_bounds(r.x, r.y + 1) and self.is_open(r.x, r.y + 1):
