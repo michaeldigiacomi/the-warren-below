@@ -121,6 +121,13 @@ func _ready() -> void:
 	light_layer = Node2D.new()
 	light_layer.z_index = 5
 	add_child(light_layer)
+	# particle layer (dirt bursts, above grid)
+	particle_layer = Node2D.new()
+	particle_layer.z_index = 6
+	add_child(particle_layer)
+	var dust_path := "res://art/fx/dust.png"
+	if ResourceLoader.exists(dust_path):
+		dust_texture = load(dust_path)
 	rabbit_node = Sprite2D.new()
 	rabbit_node.texture = rabbit_texture
 	rabbit_node.position = Vector2(rabbit_x * CELL + CELL / 2, rabbit_y * CELL + CELL / 2)
@@ -512,6 +519,8 @@ func _process(delta: float) -> void:
 				loot += 3
 			elif t == Terrain.ROCK or t == Terrain.SOIL or t == Terrain.CLAY:
 				scrap += 1
+			_spawn_dirt_burst(dig_target.x, dig_target.y)
+			_shake(2.0)
 			cells[dig_target.y][dig_target.x] = Terrain.AIR
 			dig_target = Vector2i(-1, -1)
 			dig_progress = 0.0
@@ -536,6 +545,12 @@ func _process(delta: float) -> void:
 		result = "surfaced"
 	_update_rabbit()
 	_update_hud()
+	# camera shake decay
+	if shake_amount > 0.1:
+		camera.offset = Vector2(randf_range(-shake_amount, shake_amount), randf_range(-shake_amount, shake_amount))
+		shake_amount *= 0.85
+	else:
+		camera.offset = Vector2.ZERO
 
 func _spread_fire(delta: float) -> void:
 	for y in range(HEIGHT):
@@ -596,6 +611,43 @@ func _apply_surge_element() -> void:
 func _update_rabbit() -> void:
 	rabbit_node.position = Vector2(rabbit_x * CELL + CELL / 2, rabbit_y * CELL + CELL / 2)
 	camera.position = Vector2(rabbit_x * CELL, rabbit_y * CELL)
+	# camera follows smoothly with a slight look-ahead in the dig direction
+	var target := Vector2(rabbit_x * CELL, rabbit_y * CELL)
+	camera.position = camera.position.lerp(target, 0.2)
+
+# ------------------------------------------------------------------
+# Digging juice (spec §4 feel): dirt-burst particles + screen shake
+# ------------------------------------------------------------------
+var particle_layer: Node2D
+var dust_texture: Texture2D
+var shake_amount := 0.0
+
+func _spawn_dirt_burst(cx: int, cy: int) -> void:
+	if not particle_layer or not dust_texture:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for _i in range(8):
+		var p := GPUParticles2D.new()
+		p.amount = 1
+		p.lifetime = 0.5
+		p.one_shot = true
+		p.explosiveness = 1.0
+		p.texture = dust_texture
+		p.position = Vector2(cx * CELL + CELL / 2, cy * CELL + CELL / 2)
+		p.direction = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1.5, -0.3)).normalized()
+		p.spread = 60.0
+		p.initial_velocity_min = 40.0
+		p.initial_velocity_max = 90.0
+		p.gravity = Vector2(0, 300)
+		p.amount_ratio = 1.0
+		p.emitting = true
+		particle_layer.add_child(p)
+		# auto-free after lifetime
+		get_tree().create_timer(0.6).timeout.connect(p.queue_free)
+
+func _shake(amount: float) -> void:
+	shake_amount = max(shake_amount, amount)
 
 func _update_hud() -> void:
 	var charm_text := ""
