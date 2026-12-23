@@ -297,10 +297,13 @@ func _load_textures() -> void:
 		Terrain.CRYSTAL: "crystal", Terrain.WATER: "water", Terrain.RUBBLE: "rubble",
 	}
 	for t in tile_names:
-		# Prefer AI-generated tiles; fall back to procedural
+		# Prefer FLAT readable tiles; fall back to AI, then procedural.
+		var flat_path := "res://art/tiles/flat/%s.png" % tile_names[t]
 		var ai_path := "res://art/tiles/ai_%s.png" % tile_names[t]
 		var proc_path := "res://art/tiles/%s.png" % tile_names[t]
-		if ResourceLoader.exists(ai_path):
+		if ResourceLoader.exists(flat_path):
+			tile_textures[t] = load(flat_path)
+		elif ResourceLoader.exists(ai_path):
 			tile_textures[t] = load(ai_path)
 		elif ResourceLoader.exists(proc_path):
 			tile_textures[t] = load(proc_path)
@@ -349,6 +352,11 @@ func _load_textures() -> void:
 	var grass_path := "res://art/tiles/soil_grass.png"
 	if ResourceLoader.exists(grass_path):
 		tile_textures["soil_grass"] = load(grass_path)
+	# Flat grass-topped soil for the surface row (flat pass has its own edge,
+	# but keep a dedicated grass tile when present)
+	var flat_grass := "res://art/tiles/flat/soil.png"
+	if ResourceLoader.exists(flat_grass) and not tile_textures.has("soil_grass"):
+		tile_textures["soil_grass"] = load(flat_grass)
 	# Tile variations (break up repetition): soil_v0..2, clay_v0..2, rock_v0..2
 	for base in ["soil", "clay", "rock"]:
 		for v in range(3):
@@ -379,16 +387,15 @@ func _draw_grid() -> void:
 				spr.position = Vector2(x * CELL + CELL / 2, y * CELL + CELL / 2)
 				grid.add_child(spr)
 				continue
-			# tile variations: pick a stable variant per cell (hash of x,y)
+			# tile variations: only when flat variants are absent (flat tiles
+			# are already distinct; the old _v0..2 variants were AI-texture only)
 			var variant_key: String = ""
-			if t == Terrain.SOIL or t == Terrain.CLAY or t == Terrain.ROCK:
+			if not tile_textures.has(t) and (t == Terrain.SOIL or t == Terrain.CLAY or t == Terrain.ROCK):
 				var base_name := "soil" if t == Terrain.SOIL else ("clay" if t == Terrain.CLAY else "rock")
 				var v := (x * 73 + y * 151) % 3
 				variant_key = "%s_v%d" % [base_name, v]
-			else:
-				variant_key = "" if not tile_textures.has(t) else ""
 			# water animation frame (cycles over time)
-			if t == Terrain.WATER:
+			if t == Terrain.WATER and not tile_textures.has(t):
 				var frame := int(elapsed * 6.0 + x * 0.5 + y * 0.3) % 4
 				var wk := "water_f%d" % frame
 				if tile_textures.has(wk):

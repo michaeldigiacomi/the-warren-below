@@ -1,6 +1,10 @@
 78098b89c88a74ebe8c20117b8754620
-::res://::1798046435
-main.gd::GDScript::377486633388919418::1798051548::0::1::::<>Node2D<><>0<>0<><>::
+::res://::1798052637
+capture_gui.gd::GDScript::2693348702597283364::1798052479::0::1::::<>Node<><>0<>0<><>::
+capture_scene.tscn::PackedScene::-1::1798052481::0::1::::<><><>0<>0<><>::res://capture_gui.gd
+level_render.gd::GDScript::8404580353970000106::1798052633::0::1::::<>Node<><>0<>0<><>::
+level_scene.tscn::PackedScene::-1::1798052635::0::1::::<><><>0<>0<><>::res://level_render.gd
+main.gd::GDScript::377486633388919418::1798052746::0::1::::<>Node2D<><>0<>0<><>::
 main.tscn::PackedScene::-1::1797997550::0::1::::<><><>0<>0<><>::res://main.gd
 render_shot.gd::GDScript::8032333859198282756::1798049460::0::1::::<>Node<><>0<>0<><>::
 shot_scene.tscn::PackedScene::-1::1797997625::0::1::::<><><>0<>0<><>::res://render_shot.gd
@@ -45,7 +49,7 @@ dust.png::CompressedTexture2D::4198459662355226696::1798032212::1798031967::1:::
 ember.png::CompressedTexture2D::5337056670943358379::1798032212::1798031967::1::::<><><>0<>0<>1a1ba505648185690b11b877fe14f583<>res://.godot/imported/ember.png-07e40d4d1ca7c6d1d72c6c9f8272bfa9.ctex::
 light.png::CompressedTexture2D::6764487326927736273::1798032212::1798031967::1::::<><><>0<>0<>07ab836bf31d16add8f0df913d5475b6<>res://.godot/imported/light.png-32ab6056e99ab8c5f584f0f7b530e5dd.ctex::
 mote.png::CompressedTexture2D::7618769879078845036::1798032212::1798032214::1::::<><><>0<>0<>1c2cd0317936eb24d8a44f81eb101379<>res://.godot/imported/mote.png-cfb37d192ff94b67a232dd9db9aaf3b3.ctex::
-::res://art/tiles/::1798042743
+::res://art/tiles/::1798052728
 air.png::CompressedTexture2D::8858689802127929868::1798032212::1798030852::1::::<><><>0<>0<>fa65b54dd557774f717c49b2a3579656<>res://.godot/imported/air.png-a71094766f413e02ba40e9ab5ef7c940.ctex::
 ai_air.png::CompressedTexture2D::2685052795318367458::1798042742::1798042743::1::::<><><>0<>0<>51e596934678702bf9faa6563a268b85<>res://.godot/imported/ai_air.png-324fe845062faf81f4989e52a0eecffc.ctex::
 ai_clay.png::CompressedTexture2D::3061867474396728507::1798042742::1798042743::1::::<><><>0<>0<>deac7c69d7a6150ebf55dbeb28c32a2a<>res://.godot/imported/ai_clay.png-27e2e6aed5d4450454dce2370ef20a79.ctex::
@@ -78,3 +82,13 @@ water_f0.png::CompressedTexture2D::8501286522406377037::1798032212::1798032214::
 water_f1.png::CompressedTexture2D::1183355357627192697::1798032212::1798032214::1::::<><><>0<>0<>b5af126b73a9945f6725a61799838c77<>res://.godot/imported/water_f1.png-847acfa49b0e311d44c4e5bc024dec66.ctex::
 water_f2.png::CompressedTexture2D::88747361880686364::1798032212::1798032214::1::::<><><>0<>0<>2c53f21b3e83ec7280ef234da23b1db9<>res://.godot/imported/water_f2.png-7de81b66eb78c3af157dcf8aade56383.ctex::
 water_f3.png::CompressedTexture2D::8876383167238843038::1798032212::1798032214::1::::<><><>0<>0<>aa070f356ac101a95dda60977bdc4aee<>res://.godot/imported/water_f3.png-c0cf9d4a38a2fef3b38523b45dc69c00.ctex::
+::res://art/tiles/flat/::1798052728
+air.png::CompressedTexture2D::2818369601179538659::1798052728::1798052749::1::::<><><>0<>0<>2b25809fe42d123f656b25e2cb1744c1<>res://.godot/imported/air.png-20e25140b41aeac1560aea6669cd8bf7.ctex::
+clay.png::CompressedTexture2D::30581275560200963::1798052728::1798052749::1::::<><><>0<>0<>ff98286b8ed3f71407472994ff6578f3<>res://.godot/imported/clay.png-a6f6a67a618b425a88ed7e062e4dbeea.ctex::
+crystal.png::CompressedTexture2D::5908581773221248075::1798052728::1798052749::1::::<><><>0<>0<>44cf9b639e2fef92fa4580e6a3f81660<>res://.godot/imported/crystal.png-16577fe08151dfde394ca28184aa6829.ctex::
+mud.png::CompressedTexture2D::5449210985693441290::1798052728::1798052749::1::::<><><>0<>0<>831738a5e9fb197f581a1e792f5318eb<>res://.godot/imported/mud.png-c814bd3e5a305a51c5ea51b846075355.ctex::
+rock.png::CompressedTexture2D::6034692270471785324::1798052728::1798052749::1::::<><><>0<>0<>f7662233254b6ebf2d9600cff78143ea<>res://.godot/imported/rock.png-7a2a899fcef68c5a933d58c43fcc20d3.ctex::
+rootmat.png::CompressedTexture2D::2446380739846541084::1798052728::1798052749::1::::<><><>0<>0<>7fd19fee9873e0c5f7067527345be740<>res://.godot/imported/rootmat.png-524626d4264f838cea82d442c28913dd.ctex::
+rubble.png::CompressedTexture2D::3539530636819932178::1798052728::1798052749::1::::<><><>0<>0<>f2a53f7d9364f6d87f37205efe40cde5<>res://.godot/imported/rubble.png-a7aa670ad84735e7e9a417a1077ce0ef.ctex::
+soil.png::CompressedTexture2D::7901954031869444166::1798052728::1798052749::1::::<><><>0<>0<>da05ce84decf7415681414bba4d5cbac<>res://.godot/imported/soil.png-a56cb7716d57873b50ab8ae0c451f294.ctex::
+water.png::CompressedTexture2D::9187930606673785183::1798052728::1798052749::1::::<><><>0<>0<>bbb217929b91baca312453ebb1d02751<>res://.godot/imported/water.png-c171353733fb45ad9337d820bfa35433.ctex::
