@@ -47,6 +47,8 @@ var sniff_used := false
 var shop_upgrades := {}
 
 var grid: Node2D
+var bg_layer: Node2D
+var light_layer: Node2D
 var rabbit_node: Sprite2D
 var hud: Label
 var camera: Camera2D
@@ -58,6 +60,8 @@ var selected_deployable: int = Deployable.SHORING
 # Loaded sprite textures (art pass)
 var tile_textures := {}
 var deployable_textures := {}
+var light_texture: Texture2D
+var bg_texture: Texture2D
 var rabbit_texture: Texture2D
 var charm_textures := {}
 
@@ -99,13 +103,36 @@ var surge_element_names := {
 func _ready() -> void:
 	_load_textures()
 	generate()
+	# background parallax layer (behind everything)
+	bg_layer = Node2D.new()
+	bg_layer.z_index = -10
+	add_child(bg_layer)
+	if bg_texture:
+		var bg := Sprite2D.new()
+		bg.texture = bg_texture
+		bg.centered = false
+		bg.position = Vector2(-200, -200)
+		bg.scale = Vector2(4, 4)
+		bg_layer.add_child(bg)
 	grid = Node2D.new()
 	add_child(grid)
 	_draw_grid()
+	# light layer (PointLight2D sources, above grid)
+	light_layer = Node2D.new()
+	light_layer.z_index = 5
+	add_child(light_layer)
 	rabbit_node = Sprite2D.new()
 	rabbit_node.texture = rabbit_texture
 	rabbit_node.position = Vector2(rabbit_x * CELL + CELL / 2, rabbit_y * CELL + CELL / 2)
 	add_child(rabbit_node)
+	# rabbit carries a lantern light
+	var rabbit_light := PointLight2D.new()
+	if light_texture:
+		rabbit_light.texture = light_texture
+	rabbit_light.energy = 1.2
+	rabbit_light.texture_scale = 3.0
+	rabbit_light.color = Color(1.0, 0.9, 0.7)
+	rabbit_node.add_child(rabbit_light)
 	camera = Camera2D.new()
 	camera.position = Vector2(rabbit_x * CELL, rabbit_y * CELL)
 	camera.zoom = Vector2(1.5, 1.5)
@@ -194,16 +221,38 @@ func _load_textures() -> void:
 		var path := "res://art/charms/%s.png" % charm_names[c]
 		if ResourceLoader.exists(path):
 			charm_textures[c] = load(path)
+	# Light + background + grass (fx)
+	var light_path := "res://art/fx/light.png"
+	if ResourceLoader.exists(light_path):
+		light_texture = load(light_path)
+	var bg_path := "res://art/fx/background.png"
+	if ResourceLoader.exists(bg_path):
+		bg_texture = load(bg_path)
+	var grass_path := "res://art/tiles/soil_grass.png"
+	if ResourceLoader.exists(grass_path):
+		tile_textures["soil_grass"] = load(grass_path)
 
 func _draw_grid() -> void:
 	for child in grid.get_children():
 		child.queue_free()
+	# clear old deployable lights
+	if light_layer:
+		for child in light_layer.get_children():
+			child.queue_free()
 	for y in range(HEIGHT):
 		for x in range(WIDTH):
 			var t: int = cells[y][x]
-			if tile_textures.has(t):
+			# surface row uses grass-topped soil
+			var tex_key: int = t
+			if y == 1 and t == Terrain.SOIL and tile_textures.has("soil_grass"):
 				var spr := Sprite2D.new()
-				spr.texture = tile_textures[t]
+				spr.texture = tile_textures["soil_grass"]
+				spr.position = Vector2(x * CELL + CELL / 2, y * CELL + CELL / 2)
+				grid.add_child(spr)
+				continue
+			if tile_textures.has(tex_key):
+				var spr := Sprite2D.new()
+				spr.texture = tile_textures[tex_key]
 				spr.position = Vector2(x * CELL + CELL / 2, y * CELL + CELL / 2)
 				grid.add_child(spr)
 			else:
@@ -221,6 +270,15 @@ func _draw_grid() -> void:
 			if d.damaged:
 				spr.modulate = Color(1, 1, 1, 0.5)
 			grid.add_child(spr)
+			# lantern deployables cast light
+			if d.kind == Deployable.LANTERN and not d.damaged and light_texture:
+				var pl := PointLight2D.new()
+				pl.texture = light_texture
+				pl.energy = 1.0
+				pl.texture_scale = 2.5
+				pl.color = Color(1.0, 0.85, 0.6)
+				pl.position = Vector2(d.x * CELL + CELL / 2, d.y * CELL + CELL / 2)
+				light_layer.add_child(pl)
 		else:
 			var rect := ColorRect.new()
 			rect.color = deployable_colors[d.kind]
