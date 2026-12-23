@@ -195,6 +195,53 @@ func generate() -> void:
 				var nx := cx + dx
 				if ny >= 0 and ny < HEIGHT and nx >= 0 and nx < WIDTH:
 					cells[ny][nx] = Terrain.AIR
+	# --- Sample world: The Meadow Hill ---
+	# A hand-authored starting settlement so the game opens on a real place.
+	_generate_sample_world(rng)
+
+func _generate_sample_world(rng: RandomNumberGenerator) -> void:
+	var cx := WIDTH / 2
+	# 1. The warren entrance: a shaft from the surface down to y=12
+	for y in range(1, 13):
+		cells[y][cx] = Terrain.AIR
+	# 2. A branching tunnel network at depth (the starter warren)
+	for x in range(cx - 8, cx + 9):
+		if x >= 0 and x < WIDTH:
+			cells[8][x] = Terrain.AIR
+			cells[11][x] = Terrain.AIR
+	for y in range(8, 12):
+		cells[y][cx - 8] = Terrain.AIR
+		cells[y][cx + 8] = Terrain.AIR
+	# 3. Living chambers (wider rooms) along the tunnels
+	for y in range(7, 10):
+		for x in range(cx - 4, cx - 1):
+			cells[y][x] = Terrain.AIR
+	for y in range(9, 12):
+		for x in range(cx + 2, cx + 6):
+			cells[y][x] = Terrain.AIR
+	# 4. The spring: a teal water pool in the deepest chamber
+	for y in range(12, 15):
+		for x in range(cx - 2, cx + 3):
+			cells[y][x] = Terrain.WATER
+			water[y][x] = 1.0
+	# 5. Crystal vein near the spring (the valley's treasure)
+	cells[13][cx + 4] = Terrain.CRYSTAL
+	cells[14][cx + 4] = Terrain.CRYSTAL
+	cells[13][cx - 4] = Terrain.CRYSTAL
+	# 6. Root-mat garden patch (forage) near the entrance
+	for y in range(3, 6):
+		for x in range(cx + 3, cx + 7):
+			cells[y][x] = Terrain.ROOTMAT
+	# 7. Starter deployables: shoring in the shaft, a lantern at the warren
+	#    heart, and a ladder by the spring (placed via the game API later;
+	#    here we just pre-mark the cells as dug and leave placement to run
+	#    start). Pre-place by appending to the deployables array.
+	deployables.append({"kind": Deployable.SHORING, "x": cx, "y": 5, "damaged": false})
+	deployables.append({"kind": Deployable.LANTERN, "x": cx - 3, "y": 8, "damaged": false})
+	deployables.append({"kind": Deployable.LADDER, "x": cx + 3, "y": 12, "damaged": false})
+	# 8. Rabbit starts at the warren entrance on the surface
+	rabbit_x = cx
+	rabbit_y = 0
 
 func _load_textures() -> void:
 	# Terrain tiles
