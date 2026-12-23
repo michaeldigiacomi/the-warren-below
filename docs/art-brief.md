@@ -1,9 +1,19 @@
-# The Warren Below — Art Brief (v1)
+# The Warren Below — Art Brief (v2)
 
 *For a human artist or an AI asset pipeline. Goal: replace the procedural
 prototype art with a cohesive, beautiful sprite set. Every asset below is
 specified with size, palette, and constraints so output can be dropped into
 the Godot project (`game/art/`) without rework.*
+
+**v2 update (2026-12-23):** Owner approved three Gemini-generated reference
+images as the style target — stored in `art/style-refs/` (ref1.jpg =
+sprite strip with chroma-key magenta, ref2.gif = 30-frame animation, ref3.jpg
+= the warm earthy storybook palette). The locked palette is in
+`art/style-refs/PALETTE.md`: deep browns `#3F2D21`/`#523B29`, dark umber
+`#221A1E`, warm mid-browns `#745942`/`#6B4D31`, olive-sage `#A8A973`/
+`#69755C`, pale cream `#DADEB8`. **All generated assets must match this
+palette and the ref1/ref2 rendering style** (soft painterly texture, warm
+low-key lighting, chunky organic shapes).
 
 ## Style target
 
