@@ -216,9 +216,13 @@ func _load_textures() -> void:
 		Deployable.LADDER: "ladder",
 	}
 	for d in dep_names:
-		var path := "res://art/deployables/%s.png" % dep_names[d]
-		if ResourceLoader.exists(path):
-			deployable_textures[d] = load(path)
+		# Prefer AI-generated deployables; fall back to procedural
+		var ai_path := "res://art/deployables/ai_%s.png" % dep_names[d]
+		var proc_path := "res://art/deployables/%s.png" % dep_names[d]
+		if ResourceLoader.exists(ai_path):
+			deployable_textures[d] = load(ai_path)
+		elif ResourceLoader.exists(proc_path):
+			deployable_textures[d] = load(proc_path)
 	# Rabbit (AI-generated pose set preferred; fall back to procedural)
 	var rabbit_path := "res://art/chars/rabbit_idle.png"
 	if not ResourceLoader.exists(rabbit_path):

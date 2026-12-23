@@ -1,6 +1,6 @@
 78098b89c88a74ebe8c20117b8754620
-::res://::1798042396
-main.gd::GDScript::377486633388919418::1798042365::0::1::::<>Node2D<><>0<>0<><>::
+::res://::1798042800
+main.gd::GDScript::377486633388919418::1798042997::0::1::::<>Node2D<><>0<>0<><>::
 main.tscn::PackedScene::-1::1797997550::0::1::::<><><>0<>0<><>::res://main.gd
 render_shot.gd::GDScript::8032333859198282756::1798032078::0::1::::<>Node<><>0<>0<><>::
 shot_scene.tscn::PackedScene::-1::1797997625::0::1::::<><><>0<>0<><>::res://render_shot.gd
@@ -17,7 +17,12 @@ rabbit_dig.png::CompressedTexture2D::9155350440438184228::1798042349::1798042351
 rabbit_hurt.png::CompressedTexture2D::8599050766437661740::1798042349::1798042351::1::::<><><>0<>0<>54d5ce2871dc6511ba6348b58bb21efc<>res://.godot/imported/rabbit_hurt.png-042ee44855962a5c1a1388f7ceeba945.ctex::
 rabbit_idle.png::CompressedTexture2D::5532774598430339803::1798042349::1798042351::1::::<><><>0<>0<>024c2d8aacf1b9b8ef3c0e087dba9d40<>res://.godot/imported/rabbit_idle.png-381e2f3ef4273326ec7ddc0efacc4d27.ctex::
 rabbit_swim.png::CompressedTexture2D::4130079469217715540::1798042349::1798042351::1::::<><><>0<>0<>1b4356ceeca6002500753eaeeec229c4<>res://.godot/imported/rabbit_swim.png-7831912730f5218ddf9089dbb788b470.ctex::
-::res://art/deployables/::1798030852
+::res://art/deployables/::1798042985
+ai_firebreak.png::CompressedTexture2D::6328467793206353675::1798042985::1798043004::1::::<><><>0<>0<>a5e4301d8036bc4b305c6f368f13886a<>res://.godot/imported/ai_firebreak.png-627e56cb6e4f08d90c8c8f9b2e692562.ctex::
+ai_ladder.png::CompressedTexture2D::7787885293892974459::1798042985::1798043004::1::::<><><>0<>0<>5cbc3ea20c5be945bc8ad3120a38402c<>res://.godot/imported/ai_ladder.png-ea64faad93c9963e86cd8217cd1ba442.ctex::
+ai_lantern.png::CompressedTexture2D::6292725583777349971::1798042985::1798043004::1::::<><><>0<>0<>71580101a366262cb8eebff4f769d5c4<>res://.godot/imported/ai_lantern.png-d970185834466272cd967b27fa705b7c.ctex::
+ai_shoring.png::CompressedTexture2D::5725433210979842190::1798042985::1798043004::1::::<><><>0<>0<>b53e2c121950afe76d5f0ee693bf523e<>res://.godot/imported/ai_shoring.png-d25fc756ff08db669e2d32bfe08e06d9.ctex::
+ai_sluice.png::CompressedTexture2D::1729211252135323274::1798042985::1798043004::1::::<><><>0<>0<>b4948bdf0b49bcfaa073f0a0a9a7fd19<>res://.godot/imported/ai_sluice.png-c38dd87a20f64751b3fdd1b44d191975.ctex::
 firebreak.png::CompressedTexture2D::230942480733811526::1798032212::1798030852::1::::<><><>0<>0<>e40442e7dd193ef9a594233e1dd24796<>res://.godot/imported/firebreak.png-b3f9d444d1857e5eef27284ce94be5ed.ctex::
 ladder.png::CompressedTexture2D::6156070187399852618::1798032212::1798030852::1::::<><><>0<>0<>8d05c052e6256b2c665ba855820a3199<>res://.godot/imported/ladder.png-1c5676ce11e404e22ca71a06d5574c3b.ctex::
 lantern.png::CompressedTexture2D::7860951672738009309::1798032212::1798030852::1::::<><><>0<>0<>b5ba52e75e08ef7f5e4898fc5adea64d<>res://.godot/imported/lantern.png-8dbccaf506ea9c3b8299ebb22d8c4680.ctex::
@@ -30,7 +35,7 @@ dust.png::CompressedTexture2D::4198459662355226696::1798032212::1798031967::1:::
 ember.png::CompressedTexture2D::5337056670943358379::1798032212::1798031967::1::::<><><>0<>0<>1a1ba505648185690b11b877fe14f583<>res://.godot/imported/ember.png-07e40d4d1ca7c6d1d72c6c9f8272bfa9.ctex::
 light.png::CompressedTexture2D::6764487326927736273::1798032212::1798031967::1::::<><><>0<>0<>07ab836bf31d16add8f0df913d5475b6<>res://.godot/imported/light.png-32ab6056e99ab8c5f584f0f7b530e5dd.ctex::
 mote.png::CompressedTexture2D::7618769879078845036::1798032212::1798032214::1::::<><><>0<>0<>1c2cd0317936eb24d8a44f81eb101379<>res://.godot/imported/mote.png-cfb37d192ff94b67a232dd9db9aaf3b3.ctex::
-::res://art/tiles/::1798042742
+::res://art/tiles/::1798042743
 air.png::CompressedTexture2D::8858689802127929868::1798032212::1798030852::1::::<><><>0<>0<>fa65b54dd557774f717c49b2a3579656<>res://.godot/imported/air.png-a71094766f413e02ba40e9ab5ef7c940.ctex::
 ai_air.png::CompressedTexture2D::2685052795318367458::1798042742::1798042743::1::::<><><>0<>0<>51e596934678702bf9faa6563a268b85<>res://.godot/imported/ai_air.png-324fe845062faf81f4989e52a0eecffc.ctex::
 ai_clay.png::CompressedTexture2D::3061867474396728507::1798042742::1798042743::1::::<><><>0<>0<>deac7c69d7a6150ebf55dbeb28c32a2a<>res://.godot/imported/ai_clay.png-27e2e6aed5d4450454dce2370ef20a79.ctex::
