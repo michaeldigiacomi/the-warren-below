@@ -238,6 +238,17 @@ func _load_textures() -> void:
 	var grass_path := "res://art/tiles/soil_grass.png"
 	if ResourceLoader.exists(grass_path):
 		tile_textures["soil_grass"] = load(grass_path)
+	# Tile variations (break up repetition): soil_v0..2, clay_v0..2, rock_v0..2
+	for base in ["soil", "clay", "rock"]:
+		for v in range(3):
+			var path := "res://art/tiles/%s_v%d.png" % [base, v]
+			if ResourceLoader.exists(path):
+				tile_textures["%s_v%d" % [base, v]] = load(path)
+	# Water animation frames
+	for f in range(4):
+		var path := "res://art/tiles/water_f%d.png" % f
+		if ResourceLoader.exists(path):
+			tile_textures["water_f%d" % f] = load(path)
 
 func _draw_grid() -> void:
 	for child in grid.get_children():
@@ -250,16 +261,42 @@ func _draw_grid() -> void:
 		for x in range(WIDTH):
 			var t: int = cells[y][x]
 			# surface row uses grass-topped soil
-			var tex_key: int = t
+			var tex_key: String = ""
 			if y == 1 and t == Terrain.SOIL and tile_textures.has("soil_grass"):
 				var spr := Sprite2D.new()
 				spr.texture = tile_textures["soil_grass"]
 				spr.position = Vector2(x * CELL + CELL / 2, y * CELL + CELL / 2)
 				grid.add_child(spr)
 				continue
-			if tile_textures.has(tex_key):
+			# tile variations: pick a stable variant per cell (hash of x,y)
+			var variant_key: String = ""
+			if t == Terrain.SOIL or t == Terrain.CLAY or t == Terrain.ROCK:
+				var base_name := "soil" if t == Terrain.SOIL else ("clay" if t == Terrain.CLAY else "rock")
+				var v := (x * 73 + y * 151) % 3
+				variant_key = "%s_v%d" % [base_name, v]
+			else:
+				variant_key = "" if not tile_textures.has(t) else ""
+			# water animation frame (cycles over time)
+			if t == Terrain.WATER:
+				var frame := int(elapsed * 6.0 + x * 0.5 + y * 0.3) % 4
+				var wk := "water_f%d" % frame
+				if tile_textures.has(wk):
+					variant_key = wk
+			# resolve the texture key: variant if present, else base terrain
+			var resolved: String = ""
+			if variant_key != "" and tile_textures.has(variant_key):
+				resolved = variant_key
+			elif tile_textures.has(t):
+				# tile_textures keyed by int for base terrain; check via names
+				resolved = ""
+			if resolved != "":
 				var spr := Sprite2D.new()
-				spr.texture = tile_textures[tex_key]
+				spr.texture = tile_textures[resolved]
+				spr.position = Vector2(x * CELL + CELL / 2, y * CELL + CELL / 2)
+				grid.add_child(spr)
+			elif tile_textures.has(t):
+				var spr := Sprite2D.new()
+				spr.texture = tile_textures[t]
 				spr.position = Vector2(x * CELL + CELL / 2, y * CELL + CELL / 2)
 				grid.add_child(spr)
 			else:
