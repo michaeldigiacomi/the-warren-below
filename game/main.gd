@@ -125,7 +125,9 @@ func _ready() -> void:
 	particle_layer = Node2D.new()
 	particle_layer.z_index = 6
 	add_child(particle_layer)
-	var dust_path := "res://art/fx/dust.png"
+	var dust_path := "res://art/fx/ai_dust.png"
+	if not ResourceLoader.exists(dust_path):
+		dust_path = "res://art/fx/dust.png"
 	if ResourceLoader.exists(dust_path):
 		dust_texture = load(dust_path)
 	rabbit_node = Sprite2D.new()
@@ -243,7 +245,9 @@ func _load_textures() -> void:
 		elif ResourceLoader.exists(proc_path):
 			charm_textures[c] = load(proc_path)
 	# Light + background + grass (fx)
-	var light_path := "res://art/fx/light.png"
+	var light_path := "res://art/fx/ai_light.png"
+	if not ResourceLoader.exists(light_path):
+		light_path = "res://art/fx/light.png"
 	if ResourceLoader.exists(light_path):
 		light_texture = load(light_path)
 	var bg_path := "res://art/fx/background.png"
