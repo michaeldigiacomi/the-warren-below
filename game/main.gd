@@ -202,9 +202,13 @@ func _load_textures() -> void:
 		Terrain.CRYSTAL: "crystal", Terrain.WATER: "water", Terrain.RUBBLE: "rubble",
 	}
 	for t in tile_names:
-		var path := "res://art/tiles/%s.png" % tile_names[t]
-		if ResourceLoader.exists(path):
-			tile_textures[t] = load(path)
+		# Prefer AI-generated tiles; fall back to procedural
+		var ai_path := "res://art/tiles/ai_%s.png" % tile_names[t]
+		var proc_path := "res://art/tiles/%s.png" % tile_names[t]
+		if ResourceLoader.exists(ai_path):
+			tile_textures[t] = load(ai_path)
+		elif ResourceLoader.exists(proc_path):
+			tile_textures[t] = load(proc_path)
 	# Deployables
 	var dep_names := {
 		Deployable.SHORING: "shoring", Deployable.FIREBREAK: "firebreak",
