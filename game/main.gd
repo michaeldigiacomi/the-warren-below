@@ -168,7 +168,7 @@ func _load_textures() -> void:
 		Terrain.CRYSTAL: "crystal", Terrain.WATER: "water", Terrain.RUBBLE: "rubble",
 	}
 	for t in tile_names:
-		var path := "res://../art/tiles/%s.png" % tile_names[t]
+		var path := "res://art/tiles/%s.png" % tile_names[t]
 		if ResourceLoader.exists(path):
 			tile_textures[t] = load(path)
 	# Deployables
@@ -178,11 +178,11 @@ func _load_textures() -> void:
 		Deployable.LADDER: "ladder",
 	}
 	for d in dep_names:
-		var path := "res://../art/deployables/%s.png" % dep_names[d]
+		var path := "res://art/deployables/%s.png" % dep_names[d]
 		if ResourceLoader.exists(path):
 			deployable_textures[d] = load(path)
 	# Rabbit
-	var rabbit_path := "res://../art/chars/rabbit.png"
+	var rabbit_path := "res://art/chars/rabbit.png"
 	if ResourceLoader.exists(rabbit_path):
 		rabbit_texture = load(rabbit_path)
 	# Charms
@@ -191,7 +191,7 @@ func _load_textures() -> void:
 		SurgeElement.AIR: "air", SurgeElement.EARTH: "earth",
 	}
 	for c in charm_names:
-		var path := "res://../art/charms/%s.png" % charm_names[c]
+		var path := "res://art/charms/%s.png" % charm_names[c]
 		if ResourceLoader.exists(path):
 			charm_textures[c] = load(path)
 
