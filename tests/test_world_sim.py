@@ -169,6 +169,106 @@ def test_full_run_dig_surge_escape():
     assert w.over and w.result == "surfaced"
 
 
+def test_charms_charge_and_effect():
+    """Charms are active with charge costs (spec §4.1)."""
+    w = World(seed=3)
+    w.add_charm("water")
+    assert w.use_charm("water") is True
+    assert w.charms[0].charges == 2
+    # exhaust charges
+    w.use_charm("water")
+    w.use_charm("water")
+    assert w.charms[0].charges == 0
+    assert w.use_charm("water") is False
+
+
+def test_deployables_cost_and_repair():
+    """Deployables cost scrap and can be repaired (spec §4.4)."""
+    w = World(seed=3)
+    r = w.rabbit
+    w.scrap = 20
+    w.dig(r.x, 1); w.complete_dig(r.x, 1)
+    before = w.scrap
+    assert w.place_deployable("shoring", r.x, 1) is True
+    assert w.scrap == before - 2
+    w.damage_deployables_in(r.x, 1)
+    assert w.deployables[0].damaged is True
+    assert w.repair_deployable(r.x, 1) is True
+    assert w.deployables[0].damaged is False
+
+
+def test_shop_upgrades():
+    """The shop spends scrap on persistent upgrades (spec §4.1)."""
+    w = World(seed=3)
+    w.scrap = 50
+    assert w.buy("lantern_upgrade") is True
+    assert w.lantern_max == 150
+    assert w.buy("charm_ember") is True
+    assert any(c.kind == "ember" for c in w.charms)
+    # cannot afford
+    w.scrap = 0
+    assert w.buy("carry_upgrade") is False
+
+
+def test_sniff_one_per_run():
+    """The sniff comeback relic is one-time per run (spec §4.1)."""
+    w = World(seed=3)
+    w.surge.line_y = 30
+    safe = w.use_sniff()
+    assert w.sniff_used is True
+    assert w.use_sniff() == []
+
+
+def test_earth_surge_shoring_protects():
+    """Shoring protects cells from quake collapse (spec §4.4, §5)."""
+    w = World(seed=4)
+    w.surge.element = "earth"
+    w.surge.phase = "surge"
+    w.surge.active = True
+    w.surge.line_y = 39
+    w.scrap = 10
+    w.dig(30, 38); w.complete_dig(30, 38)
+    w.place_deployable("shoring", 30, 38)
+    for _ in range(3):
+        w.step_surge(1.0)
+    assert w.cells[38][30].terrain == Terrain.AIR
+    assert w.cells[38][10].terrain == Terrain.RUBBLE
+
+
+def test_all_four_surge_elements():
+    """All four elements produce their distinct effect (spec §5)."""
+    # water floods
+    w = World(seed=5)
+    w.surge.element = "water"
+    w.surge.phase = "surge"; w.surge.active = True; w.surge.line_y = 39
+    w.step_surge(1.0)
+    assert any(w.cells[y][x].terrain == Terrain.WATER
+               for y in range(39, 40) for x in range(60))
+    # ember ignites flammable cells (place one manually)
+    w = World(seed=6)
+    w.surge.element = "ember"
+    w.surge.phase = "surge"; w.surge.active = True; w.surge.line_y = 39
+    w.cells[39][30].terrain = Terrain.ROOTMAT
+    w.step_surge(1.0)
+    assert w.cells[39][30].burning is True
+    # air: rabbit below the line gets pushed and loses lantern fuel
+    w = World(seed=7)
+    w.surge.element = "air"
+    w.surge.phase = "surge"; w.surge.active = True; w.surge.line_y = 39
+    w.rabbit.y = 39
+    w.rabbit.x = 10
+    w.rabbit.lantern_fuel = 100
+    w.step_surge(1.0)
+    assert w.rabbit.x == 11  # pushed right
+    assert w.rabbit.lantern_fuel < 100
+    # earth: unshored solid collapses to rubble (tested separately above)
+    w = World(seed=8)
+    w.surge.element = "earth"
+    w.surge.phase = "surge"; w.surge.active = True; w.surge.line_y = 39
+    w.step_surge(1.0)
+    assert w.cells[39][10].terrain == Terrain.RUBBLE
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     passed = 0
