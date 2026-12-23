@@ -3,6 +3,9 @@ extends Node2D
 ## all four elemental surges, charms, deployables, shop, and return
 ## (spec §4, §5, §9). Greybox art until the art pass proves the feel.
 
+# Global canvas lift: brighter scene so it reads on phone screens.
+var canvas_modulate := Color(1.12, 1.10, 1.05)
+
 const CELL := 24
 const WIDTH := 60
 const HEIGHT := 40
@@ -67,14 +70,42 @@ var charm_textures := {}
 
 var terrain_colors := {
 	Terrain.AIR: Color(0.05, 0.08, 0.06),
-	Terrain.SOIL: Color(0.35, 0.26, 0.18),
-	Terrain.CLAY: Color(0.45, 0.33, 0.24),
-	Terrain.ROCK: Color(0.32, 0.32, 0.36),
-	Terrain.ROOTMAT: Color(0.30, 0.40, 0.20),
-	Terrain.MUD: Color(0.28, 0.22, 0.16),
+	Terrain.SOIL: Color(0.42, 0.31, 0.21),
+	Terrain.CLAY: Color(0.55, 0.40, 0.28),
+	Terrain.ROCK: Color(0.38, 0.38, 0.44),
+	Terrain.ROOTMAT: Color(0.32, 0.48, 0.22),
+	Terrain.MUD: Color(0.34, 0.26, 0.18),
 	Terrain.CRYSTAL: Color(0.55, 0.75, 0.95),
 	Terrain.WATER: Color(0.15, 0.45, 0.75, 0.8),
 	Terrain.RUBBLE: Color(0.4, 0.38, 0.35),
+}
+
+# Flat fallback colors used when a texture is missing; brighter and more
+# distinct than the old palette so terrain types read apart at a glance.
+var terrain_flat := {
+	Terrain.AIR: Color(0.07, 0.10, 0.08),
+	Terrain.SOIL: Color(0.48, 0.34, 0.20),
+	Terrain.CLAY: Color(0.62, 0.44, 0.28),
+	Terrain.ROCK: Color(0.42, 0.42, 0.50),
+	Terrain.ROOTMAT: Color(0.30, 0.52, 0.20),
+	Terrain.MUD: Color(0.38, 0.28, 0.16),
+	Terrain.CRYSTAL: Color(0.60, 0.82, 1.00),
+	Terrain.WATER: Color(0.16, 0.50, 0.85),
+	Terrain.RUBBLE: Color(0.46, 0.43, 0.40),
+}
+
+# Per-terrain tint applied on top of AI textures to boost contrast between
+# types (the generated sheets are all similar warm brown; tints separate them).
+var terrain_tint := {
+	Terrain.AIR: Color(1, 1, 1, 1),
+	Terrain.SOIL: Color(1.0, 0.95, 0.85),
+	Terrain.CLAY: Color(1.05, 0.85, 0.70),
+	Terrain.ROCK: Color(0.85, 0.88, 1.0),
+	Terrain.ROOTMAT: Color(0.75, 1.1, 0.70),
+	Terrain.MUD: Color(0.9, 0.8, 0.65),
+	Terrain.CRYSTAL: Color(0.85, 1.0, 1.2),
+	Terrain.WATER: Color(0.7, 0.9, 1.2),
+	Terrain.RUBBLE: Color(0.95, 0.92, 0.88),
 }
 
 var deployable_colors := {
@@ -102,6 +133,8 @@ var surge_element_names := {
 
 func _ready() -> void:
 	_load_textures()
+	# Apply the global canvas lift (see var above).
+	self_modulate = canvas_modulate
 	# layers must exist before generate(): generate() -> sample world can
 	# append deployables, and _draw_grid() writes into grid/light_layer.
 	# (Ordering bug fixed 2026-12-23: headless harness crashed at _draw_grid
@@ -116,6 +149,8 @@ func _ready() -> void:
 		bg.centered = false
 		bg.position = Vector2(-200, -200)
 		bg.scale = Vector2(4, 4)
+		# Darken the parallax bg so foreground tiles read as the focus.
+		bg.modulate = Color(0.55, 0.55, 0.6)
 		bg_layer.add_child(bg)
 	grid = Node2D.new()
 	add_child(grid)
@@ -137,14 +172,17 @@ func _ready() -> void:
 	rabbit_node = Sprite2D.new()
 	rabbit_node.texture = rabbit_texture
 	rabbit_node.position = Vector2(rabbit_x * CELL + CELL / 2, rabbit_y * CELL + CELL / 2)
+	# Slight upscale + warm tint so the rabbit pops against brown tiles.
+	rabbit_node.scale = Vector2(1.15, 1.15)
+	rabbit_node.modulate = Color(1.08, 1.02, 0.95)
 	add_child(rabbit_node)
 	# rabbit carries a lantern light
 	var rabbit_light := PointLight2D.new()
 	if light_texture:
 		rabbit_light.texture = light_texture
-	rabbit_light.energy = 1.2
-	rabbit_light.texture_scale = 3.0
-	rabbit_light.color = Color(1.0, 0.9, 0.7)
+	rabbit_light.energy = 1.6
+	rabbit_light.texture_scale = 4.0
+	rabbit_light.color = Color(1.0, 0.92, 0.75)
 	rabbit_node.add_child(rabbit_light)
 	camera = Camera2D.new()
 	camera.position = Vector2(rabbit_x * CELL, rabbit_y * CELL)
@@ -154,6 +192,10 @@ func _ready() -> void:
 	hud = Label.new()
 	hud.position = Vector2(10, 10)
 	hud.add_theme_color_override("font_color", Color.WHITE)
+	# Soft shadow so HUD text stays readable over bright tiles.
+	hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	hud.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	hud.add_theme_constant_override("outline_size", 4)
 	add_child(hud)
 	# start with a water charm so the prototype is playable
 	add_charm(SurgeElement.WATER)
@@ -362,15 +404,20 @@ func _draw_grid() -> void:
 				var spr := Sprite2D.new()
 				spr.texture = tile_textures[resolved]
 				spr.position = Vector2(x * CELL + CELL / 2, y * CELL + CELL / 2)
+				# tint AI textures per terrain type so types read apart
+				if terrain_tint.has(t):
+					spr.modulate = terrain_tint[t]
 				grid.add_child(spr)
 			elif tile_textures.has(t):
 				var spr := Sprite2D.new()
 				spr.texture = tile_textures[t]
 				spr.position = Vector2(x * CELL + CELL / 2, y * CELL + CELL / 2)
+				if terrain_tint.has(t):
+					spr.modulate = terrain_tint[t]
 				grid.add_child(spr)
 			else:
 				var rect := ColorRect.new()
-				rect.color = terrain_colors[t]
+				rect.color = terrain_flat.get(t, terrain_colors[t])
 				rect.size = Vector2(CELL, CELL)
 				rect.position = Vector2(x * CELL, y * CELL)
 				grid.add_child(rect)
