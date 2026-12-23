@@ -24,9 +24,11 @@ Canonical spec: `game-proposal/the-warren-below-design-spec.md` (v1.6)
   gravity + cling, surge phases (calm → stirring → surge → fury),
   HUD. Verified headless + on-device render path (Apple M1, Metal via
   Compatibility/OpenGL).
-- **Screenshots** (`docs/`): start state (calm, rabbit on surface) and
-  mid-surge (flood line risen to y=4, hill mostly flooded). Verified
-  pixel-level: start = 850 water / 45925 soil; mid-surge = 42710 water.
+- **Screenshots** (`docs/`): start state (calm, rabbit on surface),
+  mid-surge (flood line risen to y=4, hill mostly flooded), and a full
+  **dig→surge run** (dug shaft, rabbit at y=15, surge line at y=16 —
+  the escape race in progress). Verified pixel-level: start = 850 water /
+  45925 soil; mid-surge = 42710 water; run = surge line visible at y=16.
 - **Bug fixed:** surge rise rate was 4× too slow (reached fury in ~400s);
   corrected to ~40s. (See Bugs fixed above for the full list.)
 
