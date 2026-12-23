@@ -102,7 +102,10 @@ var surge_element_names := {
 
 func _ready() -> void:
 	_load_textures()
-	generate()
+	# layers must exist before generate(): generate() -> sample world can
+	# append deployables, and _draw_grid() writes into grid/light_layer.
+	# (Ordering bug fixed 2026-12-23: headless harness crashed at _draw_grid
+	# with "Cannot call method 'add_child' on a null value".)
 	# background parallax layer (behind everything)
 	bg_layer = Node2D.new()
 	bg_layer.z_index = -10
@@ -116,7 +119,6 @@ func _ready() -> void:
 		bg_layer.add_child(bg)
 	grid = Node2D.new()
 	add_child(grid)
-	_draw_grid()
 	# light layer (PointLight2D sources, above grid)
 	light_layer = Node2D.new()
 	light_layer.z_index = 5
@@ -125,6 +127,8 @@ func _ready() -> void:
 	particle_layer = Node2D.new()
 	particle_layer.z_index = 6
 	add_child(particle_layer)
+	generate()
+	_draw_grid()
 	var dust_path := "res://art/fx/ai_dust.png"
 	if not ResourceLoader.exists(dust_path):
 		dust_path = "res://art/fx/dust.png"
