@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="The Warren Below"
 config/description="A digging exploration roguelike: one rabbit, one hill, one story."
-run/main_scene="res://main.tscn"
+run/main_scene="res://meadow_play.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/version="0.1.0"
 

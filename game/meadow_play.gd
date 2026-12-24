@@ -11,6 +11,7 @@ var rabbit: Sprite2D
 var spots: Dictionary = {}
 var target: Vector2 = Vector2.ZERO
 var feet_offset: float = 62.0
+var holes: Node2D
 
 func _ready() -> void:
 	plate_scale = PLATE / IMG
@@ -26,6 +27,9 @@ func _ready() -> void:
 	plate.position = origin
 	plate.scale = Vector2(plate_scale, plate_scale)
 	add_child(plate)
+	holes = Node2D.new()
+	holes.z_index = 3
+	add_child(holes)
 	# Feet positions in the painting (pixels).
 	spots = {
 		"hatch": Vector2(490, 340),
@@ -58,8 +62,30 @@ func walk_to(place: String) -> void:
 	if spots.has(place):
 		target = _body(_world(spots[place]))
 
+func dig_at_image(feet: Vector2) -> void:
+	var center := _world(feet)
+	# Light dug rim so the hole reads on both soil and dark walls.
+	_add_hole(center, 48.0, Color(0.55, 0.38, 0.24))
+	_add_hole(center, 34.0, Color(0.10, 0.06, 0.04))
+	target = _body(center)
+	rabbit.position = target
+
+func _add_hole(center: Vector2, radius_px: float, color: Color) -> void:
+	var hole := Polygon2D.new()
+	var pts := PackedVector2Array()
+	var r := radius_px * plate_scale
+	for i in range(18):
+		var a := float(i) * TAU / 18.0
+		pts.append(center + Vector2(cos(a) * r * 1.15, sin(a) * r * 0.72))
+	hole.polygon = pts
+	hole.color = color
+	holes.add_child(hole)
+
 func _world(image_px: Vector2) -> Vector2:
 	return origin + image_px * plate_scale
+
+func _image(screen: Vector2) -> Vector2:
+	return (screen - origin) / plate_scale
 
 func _body(feet: Vector2) -> Vector2:
 	return feet + Vector2(0, -feet_offset * plate_scale)
@@ -75,6 +101,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				best = name
 		if best != "":
 			walk_to(best)
+			return
+		# Otherwise a nearby click digs a hole in the hill and Pip steps into it.
+		var feet: Vector2 = rabbit.position + Vector2(0, feet_offset * plate_scale)
+		if feet.distance_to(event.position) < 160.0:
+			dig_at_image(_image(event.position))
 
 func _process(delta: float) -> void:
 	if rabbit == null:
