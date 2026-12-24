@@ -87,53 +87,45 @@ func _grass_y(x: float) -> float:
 	return 168 + 12 * sin(x * 0.012) + 6 * sin(x * 0.03)
 
 func _rooms() -> void:
-	# entrance hollow under the grass
-	_poly(PackedVector2Array([
-		Vector2(230, 176), Vector2(310, 176), Vector2(330, 210),
-		Vector2(320, 250), Vector2(250, 248), Vector2(214, 210),
-	]), Color(0.28, 0.18, 0.12), 1)
-	# upper gallery
-	_poly(PackedVector2Array([
-		Vector2(150, 250), Vector2(560, 236), Vector2(620, 270),
-		Vector2(600, 360), Vector2(180, 372), Vector2(120, 310),
-	]), Color(0.33, 0.22, 0.15), 1)
-	# mid water cut
-	_poly(PackedVector2Array([
-		Vector2(160, 390), Vector2(560, 378), Vector2(600, 470),
-		Vector2(180, 490), Vector2(130, 440),
-	]), Color(0.30, 0.20, 0.14), 1)
-	# right platform alcove
-	_poly(PackedVector2Array([
-		Vector2(640, 300), Vector2(1040, 286), Vector2(1100, 340),
-		Vector2(1080, 470), Vector2(660, 486), Vector2(600, 400),
-	]), Color(0.34, 0.23, 0.16), 1)
-	# lower left den
-	_poly(PackedVector2Array([
-		Vector2(70, 500), Vector2(430, 490), Vector2(470, 560),
-		Vector2(440, 680), Vector2(90, 690), Vector2(40, 580),
-	]), Color(0.26, 0.16, 0.11), 1)
-	# lower pool
-	_poly(PackedVector2Array([
-		Vector2(620, 500), Vector2(1180, 488), Vector2(1240, 560),
-		Vector2(1200, 700), Vector2(640, 690), Vector2(580, 580),
-	]), Color(0.22, 0.16, 0.12), 1)
-	# connectors so the rooms read as one warren, not separate holes
-	_poly(PackedVector2Array([
-		Vector2(300, 250), Vector2(340, 250), Vector2(330, 200), Vector2(290, 200),
-	]), Color(0.30, 0.20, 0.13), 1)
-	_poly(PackedVector2Array([
-		Vector2(560, 300), Vector2(680, 320), Vector2(680, 360), Vector2(560, 350),
-	]), Color(0.32, 0.21, 0.14), 1)
-	_poly(PackedVector2Array([
-		Vector2(300, 360), Vector2(340, 360), Vector2(340, 400), Vector2(300, 400),
-	]), Color(0.31, 0.20, 0.14), 1)
-	_poly(PackedVector2Array([
-		Vector2(700, 470), Vector2(760, 470), Vector2(760, 590), Vector2(700, 590),
-	]), Color(0.28, 0.18, 0.12), 1)
+	# One warren: rounded cuts with a lighter dug-face rim, then a dark interior.
+	_cave(_blob(Vector2(270, 205), 55, 34, 14, 11), 7)
+	_cave(_blob(Vector2(360, 305), 230, 62, 18, 12), 10)
+	_cave(_blob(Vector2(340, 440), 210, 52, 16, 13), 9)
+	_cave(_blob(Vector2(860, 385), 230, 78, 18, 14), 10)
+	_cave(_blob(Vector2(250, 600), 190, 95, 18, 15), 10)
+	_cave(_blob(Vector2(930, 600), 270, 95, 20, 16), 11)
+	# shafts and passages joining them
+	_cave(_blob(Vector2(270, 250), 22, 40, 10, 21), 5)
+	_cave(_blob(Vector2(620, 345), 70, 28, 12, 22), 6)
+	_cave(_blob(Vector2(340, 370), 18, 36, 10, 23), 5)
+	_cave(_blob(Vector2(760, 500), 24, 55, 10, 24), 6)
 	# roots in the dirt
 	_line([Vector2(200, 190), Vector2(180, 240), Vector2(210, 280)], Color(0.35, 0.24, 0.14), 2.0, -15)
 	_line([Vector2(700, 175), Vector2(720, 230), Vector2(690, 270)], Color(0.35, 0.24, 0.14), 2.0, -15)
 	_line([Vector2(1040, 170), Vector2(1060, 220)], Color(0.35, 0.24, 0.14), 2.0, -15)
+
+func _blob(c: Vector2, rx: float, ry: float, n: int, seed: int) -> PackedVector2Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var pts := PackedVector2Array()
+	for i in range(n):
+		var a := float(i) * TAU / float(n)
+		var j := rng.randf_range(0.90, 1.06)
+		pts.append(c + Vector2(cos(a) * rx * j, sin(a) * ry * j))
+	return pts
+
+func _cave(pts: PackedVector2Array, inset: float) -> void:
+	_poly(pts, Color(0.64, 0.46, 0.30), 1)
+	var c := Vector2.ZERO
+	for p: Vector2 in pts:
+		c += p
+	c /= float(pts.size())
+	var inner := PackedVector2Array()
+	for p: Vector2 in pts:
+		var d: Vector2 = p - c
+		var len: float = max(d.length(), 1.0)
+		inner.append(p - d / len * inset)
+	_poly(inner, Color(0.29, 0.18, 0.12), 2)
 
 func _timber() -> void:
 	var wood := Color(0.55, 0.38, 0.22)
@@ -178,24 +170,42 @@ func _lantern(at: Vector2) -> void:
 	_disc(at + Vector2(0, 6), 14, Color(1.0, 0.72, 0.3, 0.28), 7)
 
 func _water() -> void:
-	# upper channel
+	# upper channel, sitting in the mid cut
 	_poly(PackedVector2Array([
-		Vector2(180, 430), Vector2(520, 418), Vector2(540, 470),
-		Vector2(200, 478),
-	]), Color(0.25, 0.72, 0.78), 4)
-	# lip / fall
+		Vector2(170, 448), Vector2(500, 436), Vector2(520, 468),
+		Vector2(190, 478),
+	]), Color(0.25, 0.70, 0.76), 4)
+	_line([Vector2(185, 452), Vector2(340, 444), Vector2(490, 450)], Color(0.88, 0.98, 0.99), 3.0, 5)
+	# stone lip
 	_poly(PackedVector2Array([
-		Vector2(520, 430), Vector2(560, 424), Vector2(575, 560),
-		Vector2(545, 575), Vector2(520, 470),
-	]), Color(0.45, 0.86, 0.90), 4)
-	# foam
-	_line([Vector2(190, 436), Vector2(360, 428), Vector2(510, 434)], Color(0.85, 0.97, 0.98), 3.0, 5)
+		Vector2(500, 430), Vector2(545, 428), Vector2(548, 458), Vector2(498, 462),
+	]), Color(0.45, 0.42, 0.40), 5)
+	# the fall: stacked ribbons, not one slab
+	var x := 512.0
+	var y := 456.0
+	for i in range(12):
+		var w := 16.0 + sin(float(i) * 0.9) * 5.0
+		var lean := sin(float(i) * 0.7) * 3.0
+		var col: Color = Color(0.72, 0.94, 0.97) if i % 2 == 0 else Color(0.32, 0.74, 0.82)
+		_poly(PackedVector2Array([
+			Vector2(x + lean, y),
+			Vector2(x + w + lean, y + 1),
+			Vector2(x + w - 2 + lean, y + 14),
+			Vector2(x - 1 + lean, y + 12),
+		]), col, 5)
+		if i % 3 == 0:
+			_disc(Vector2(x + w * 0.5, y + 13), 3.5, Color(0.92, 0.98, 1.0), 6)
+		x += 6.0
+		y += 12.0
+	# splash where it hits the wheel basin
+	_disc(Vector2(590, 600), 10, Color(0.85, 0.96, 0.98, 0.85), 6)
+	_disc(Vector2(575, 608), 6, Color(0.9, 0.98, 1.0, 0.7), 6)
 	# lower pool
 	_poly(PackedVector2Array([
-		Vector2(660, 590), Vector2(1160, 575), Vector2(1180, 680),
-		Vector2(680, 688),
+		Vector2(700, 600), Vector2(1160, 586), Vector2(1175, 675),
+		Vector2(720, 688),
 	]), Color(0.20, 0.62, 0.72), 4)
-	_line([Vector2(700, 600), Vector2(900, 590), Vector2(1120, 598)], Color(0.80, 0.95, 0.97), 3.0, 5)
+	_line([Vector2(740, 608), Vector2(940, 598), Vector2(1120, 608)], Color(0.82, 0.95, 0.97), 3.0, 5)
 
 func _wheel() -> void:
 	var c := Vector2(610, 500)
