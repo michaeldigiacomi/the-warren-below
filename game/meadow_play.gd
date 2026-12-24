@@ -22,7 +22,7 @@ func _ready() -> void:
 	bg.z_index = -10
 	add_child(bg)
 	var plate := Sprite2D.new()
-	plate.texture = load("res://art/levels/meadow_hill_play.png")
+	plate.texture = load("res://art/levels/meadow_hill_dug.png")
 	plate.centered = false
 	plate.position = origin
 	plate.scale = Vector2(plate_scale, plate_scale)
@@ -37,6 +37,7 @@ func _ready() -> void:
 		"stairs": Vector2(250, 760),
 		"barrels": Vector2(455, 825),
 		"falls": Vector2(700, 655),
+		"dig": Vector2(88, 532),
 	}
 	rabbit = Sprite2D.new()
 	rabbit.texture = load("res://art/chars/rabbit_idle.png")
@@ -101,11 +102,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				best = name
 		if best != "":
 			walk_to(best)
-			return
-		# Otherwise a nearby click digs a hole in the hill and Pip steps into it.
-		var feet: Vector2 = rabbit.position + Vector2(0, feet_offset * plate_scale)
-		if feet.distance_to(event.position) < 160.0:
-			dig_at_image(_image(event.position))
 
 func _process(delta: float) -> void:
 	if rabbit == null:

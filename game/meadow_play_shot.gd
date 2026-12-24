@@ -4,7 +4,7 @@ func _ready() -> void:
 	var play: Node = load("res://meadow_play.tscn").instantiate()
 	add_child(play)
 	await get_tree().process_frame
-	play.call("stand_at", "falls")
+	play.call("stand_at", "dig")
 	await get_tree().create_timer(0.4).timeout
 	var img: Image = get_viewport().get_texture().get_image()
 	if img == null:
